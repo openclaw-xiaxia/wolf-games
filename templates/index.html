@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>狼人杀 - 休闲版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0a1628, #162447, #0a1628);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e6edf3;
+        }
+        .container { width: 100%; max-width: 420px; padding: 20px; text-align: center; }
+        .game-icon { font-size: 80px; margin-bottom: 10px; animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .title { font-size: 36px; font-weight: bold; color: #f0c040; text-shadow: 0 0 20px rgba(240,192,64,0.3); margin-bottom: 5px; }
+        .subtitle { font-size: 14px; color: #8b949e; margin-bottom: 40px; letter-spacing: 2px; }
+        .btn-container { display: flex; flex-direction: column; gap: 16px; margin-bottom: 30px; }
+        .btn {
+            display: block; width: 100%; padding: 18px; border: none;
+            border-radius: 12px; font-size: 18px; font-weight: bold;
+            cursor: pointer; text-decoration: none; color: #fff; letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        .btn-create { background: linear-gradient(135deg, #1f6feb, #388bfd); box-shadow: 0 4px 15px rgba(31,111,235,0.4); }
+        .btn-create:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(31,111,235,0.6); }
+        .btn-join { background: #162447; border: 2px solid #30363d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .btn-join:hover { transform: translateY(-2px); border-color: #388bfd; }
+        .btn-icon { font-size: 24px; margin-right: 8px; }
+        .info-section { background: rgba(22,36,71,0.6); border: 1px solid #30363d; border-radius: 12px; padding: 20px; text-align: left; }
+        .info-title { font-size: 16px; font-weight: bold; color: #f0c040; cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+        .info-title:hover { color: #f7d85c; }
+        .info-content { display: none; font-size: 13px; color: #8b949e; line-height: 1.8; margin-top: 12px; }
+        .info-content.show { display: block; }
+        .info-content h4 { color: #e6edf3; margin: 12px 0 6px; font-size: 14px; }
+        .info-content h4:first-child { margin-top: 0; }
+        .role-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px; font-weight: bold; }
+        .tag-wolf { background: #f85149; color: #fff; }
+        .tag-seer { background: #a371f7; color: #fff; }
+        .tag-witch { background: #f0883e; color: #fff; }
+        .tag-hunter { background: #79c0ff; color: #0a1628; }
+        .tag-guard { background: #58a6ff; color: #0a1628; }
+        .tag-villager { background: #3fb950; color: #0a1628; }
+        .arrow { transition: transform 0.3s; font-size: 12px; }
+        .arrow.rotate { transform: rotate(180deg); }
+        .footer { margin-top: 30px; font-size: 11px; color: #484f58; }
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .config-table th, .config-table td {
+            border: 1px solid #30363d;
+            padding: 6px 4px;
+            text-align: center;
+        }
+        .config-table th {
+            background: #1a2d50;
+            color: #f0c040;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="game-icon">🐺</div>
+    <h1 class="title">狼 人 杀</h1>
+    <p class="subtitle">轻 松 休 闲 版</p>
+    <div class="btn-container">
+        <a href="/create" class="btn btn-create"><span class="btn-icon">🎮</span>创 建 游 戏</a>
+        <a href="/join" class="btn btn-join"><span class="btn-icon">🔍</span>加 入 游 戏</a>
+    </div>
+    <div class="info-section">
+        <div class="info-title" onclick="toggleInfo()">
+            📖 游戏说明
+            <span class="arrow" id="arrow">▼</span>
+        </div>
+        <div class="info-content" id="infoContent">
+            <h4>🎭 角色介绍</h4>
+            <p>
+                <span class="role-tag tag-wolf">狼人</span> 每晚可袭击一名玩家<br>
+                <span class="role-tag tag-seer">预言家</span> 每晚可查验一名玩家身份<br>
+                <span class="role-tag tag-witch">女巫</span> 拥有解药和毒药，每局各限用一次<br>
+                <span class="role-tag tag-hunter">猎人</span> 被放逐时可反击带走一人<br>
+                <span class="role-tag tag-guard">守卫</span> 每晚可守护一人，被守护者免疫狼人袭击（不能连续两晚守同一人）<br>
+                <span class="role-tag tag-villager">平民</span> 通过发言和投票找出狼人
+            </p>
+            
+            <h4>📋 游戏流程</h4>
+            <p>天黑 → 狼人行动 → 守卫守护 → 预言家查验 → 女巫用药 → 天亮公布结果 → 顺序发言 → 投票放逐 → 循环至一方获胜</p>
+            <p>⚠️ 注意：守卫守护和女巫解药同时作用于同一人时，该玩家仍然出局（同守同救）</p>
+            
+            <h4>🏆 胜利条件</h4>
+            <p>好人阵营：放逐所有狼人<br>狼人阵营：存活狼人数 ≥ 存活好人数</p>
+            
+            <h4>📊 人数配置</h4>
+            <table class="config-table">
+                <tr><th>人数</th><th>狼人</th><th>预言家</th><th>女巫</th><th>猎人</th><th>守卫</th><th>平民</th></tr>
+                <tr><td>6人</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td></tr>
+                <tr><td>7人</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>3</td></tr>
+                <tr><td>8人</td><td>2</td><td>1</td><td>1</td><td>1</td><td>0</td><td>3</td></tr>
+                <tr><td>9人</td><td>3</td><td>1</td><td>1</td><td>1</td><td>0</td><td>3</td></tr>
+                <tr><td>10人</td><td>3</td><td>1</td><td>1</td><td>1</td><td>0</td><td>4</td></tr>
+                <tr><td>11人</td><td>3</td><td>1</td><td>1</td><td>1</td><td>1</td><td>4</td></tr>
+                <tr><td>12人</td><td>3</td><td>1</td><td>1</td><td>1</td><td>1</td><td>5</td></tr>
+            </table>
+            
+            <h4>🤖 AI说明</h4>
+            <p>人数不足时自动由AI补齐，AI会智能发言和行动，像真人一样参与游戏</p>
+            
+            <h4>🎮 实时加入功能</h4>
+            <p>游戏进行中可以随时加入！如果有AI玩家，系统会随机选择一个AI进行替换，你将继承该AI的身份和状态</p>
+            
+            <h4>🎯 操作提示</h4>
+            <p>• 狼人：在讨论室发言并点击玩家选择袭击目标<br>
+            • 守卫：点击玩家选择守护目标（不能连续两晚守同一人）<br>
+            • 预言家：点击玩家查验身份<br>
+            • 女巫：在用药阶段选择解救或毒杀<br>
+            • 猎人：被放逐后弹出窗口选择反击目标<br>
+            • 出局后自动进入观战模式，可发表遗言</p>
+        </div>
+    </div>
+    <p class="footer">✨ AI智能发言 · 实时换人 · 等待遗言 ✨</p>
+</div>
+
+<script>
+function toggleInfo() {
+    var content = document.getElementById('infoContent');
+    var arrow = document.getElementById('arrow');
+    content.classList.toggle('show');
+    arrow.classList.toggle('rotate');
+}
+</script>
+</body>
+</html>

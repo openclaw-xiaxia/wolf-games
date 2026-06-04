@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏房间</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0a1628;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e6edf3;
+        }
+        .box { width: 400px; padding: 25px; }
+        .title { font-size: 20px; color: #f0c040; text-align: center; margin-bottom: 20px; }
+        .code-box {
+            background: #162447; border: 2px solid #30363d; border-radius: 10px;
+            padding: 18px; text-align: center; margin-bottom: 18px;
+        }
+        .code-label { font-size: 12px; color: #8b949e; margin-bottom: 5px; }
+        .code { font-size: 36px; font-weight: bold; color: #e6edf3; letter-spacing: 6px; }
+        .copy-btn {
+            margin-top: 10px; padding: 8px 20px; border-radius: 6px;
+            border: none; background: #1f6feb; color: #fff; cursor: pointer; font-size: 13px;
+        }
+        .copy-btn:hover { background: #388bfd; }
+        .count { text-align: center; font-size: 14px; color: #8b949e; margin-bottom: 15px; }
+        .player-list { list-style: none; margin-bottom: 20px; max-height: 300px; overflow-y: auto; }
+        .player-list li {
+            padding: 10px 14px; background: #162447; border: 1px solid #30363d;
+            border-radius: 8px; margin-bottom: 6px; font-size: 14px;
+        }
+        .player-list li.host { border-color: #f0c040; }
+        .crown { color: #f0c040; margin-left: 5px; }
+        .start-btn {
+            width: 100%; padding: 14px; border: none; border-radius: 10px;
+            font-size: 16px; font-weight: bold; cursor: pointer;
+            background: #1f6feb; color: #fff;
+        }
+        .start-btn:hover { background: #388bfd; }
+        .wait-text { text-align: center; color: #8b949e; font-size: 13px; }
+        .back { display: block; text-align: center; margin-top: 15px; color: #8b949e; text-decoration: none; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2 class="title">游戏房间</h2>
+    <div class="code-box">
+        <p class="code-label">房间号</p>
+        <div class="code">{{ code }}</div>
+        <button class="copy-btn" onclick="copyCode()">📋 复制房间号</button>
+    </div>
+    <p class="count" id="countInfo">加载中...</p>
+    <ul class="player-list" id="playerList"></ul>
+    {% if host %}
+    <form id="startForm" action="/start_game" method="POST">
+        <input type="hidden" name="code" value="{{ code }}">
+        <input type="hidden" name="pid" value="{{ pid }}">
+        <button type="submit" class="start-btn">开始游戏</button>
+    </form>
+    {% else %}
+    <p class="wait-text">等待房主开始游戏...</p>
+    {% endif %}
+    <a href="/" class="back">← 返回首页</a>
+</div>
+<script>
+var code = '{{ code }}';
+var pid = {{ pid }};
+var redirected = false;
+
+function copyCode() {
+    var t = document.createElement('textarea');
+    t.value = code;
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand('copy');
+    document.body.removeChild(t);
+    alert('房间号已复制！');
+}
+
+function refreshRoom() {
+    if (redirected) return;
+    fetch('/room_state/' + code)
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.error) return;
+            document.getElementById('countInfo').textContent = '人数: ' + d.real + '/' + d.total + ' (AI补齐)';
+            var html = '';
+            d.players.forEach(function(p) {
+                var cls = (p.id === d.host) ? ' class="host"' : '';
+                var crown = (p.id === d.host) ? '<span class="crown">👑</span>' : '';
+                var aiTag = p.ai ? ' 🤖' : '';
+                html += '<li' + cls + '>' + p.id + '号 - ' + p.name + aiTag + crown + '</li>';
+            });
+            document.getElementById('playerList').innerHTML = html;
+            if (d.state !== 'waiting') {
+                redirected = true;
+                window.location.href = '/game_redirect/' + code + '/' + pid;
+            }
+        });
+}
+refreshRoom();
+setInterval(refreshRoom, 2000);
+</script>
+</body>
+</html>

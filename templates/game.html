@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>狼人杀 - 休闲版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0a1628;
+            min-height: 100vh;
+            color: #e6edf3;
+            padding: 15px;
+        }
+        .top { 
+            text-align: center; 
+            margin-bottom: 15px; 
+            position: relative;
+        }
+        .top h3 { color: #f0c040; font-size: 16px; }
+        .exit-btn {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: #da3633;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 100;
+            transition: all 0.2s;
+        }
+        .exit-btn:hover { background: #f85149; }
+        .my-info {
+            background: #162447; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px; margin-bottom: 15px; text-align: center;
+        }
+        .my-info .role-name { color: #f0c040; font-size: 18px; }
+        .my-info .extra { font-size: 12px; color: #8b949e; margin-top: 5px; }
+        .wolf-target-alert {
+            background: #3d1a1a; border: 1px solid #f85149; border-radius: 8px;
+            padding: 10px; margin-bottom: 15px; text-align: center;
+            color: #f85149; font-size: 14px; font-weight: bold;
+        }
+        .end-banner {
+            background: #1a3d1a; border: 1px solid #3fb950; border-radius: 8px;
+            padding: 12px; margin-bottom: 15px; text-align: center;
+            color: #3fb950; font-size: 16px; font-weight: bold;
+        }
+        .end-banner.wolf { background: #3d1a1a; border-color: #f85149; color: #f85149; }
+        .all-roles {
+            background: #162447; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px; margin-bottom: 15px;
+        }
+        .all-roles h4 { color: #f0c040; margin-bottom: 8px; font-size: 13px; }
+        .role-row {
+            display: flex; justify-content: space-between; padding: 6px 0;
+            border-bottom: 1px solid #30363d; font-size: 13px;
+        }
+        .role-row .dead { color: #f85149; text-decoration: line-through; }
+        .role-row .alive { color: #3fb950; }
+        .alive-box { margin-bottom: 15px; }
+        .alive-box h4 { font-size: 13px; color: #8b949e; margin-bottom: 8px; }
+        .alive-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .card {
+            background: #162447; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px; text-align: center; min-width: 70px; cursor: default;
+            transition: all 0.3s;
+        }
+        .card.clickable { cursor: pointer; }
+        .card.clickable:hover { border-color: #1f6feb; background: #1a2d50; }
+        .card.selected { border-color: #3fb950; background: #1a3d1a; box-shadow: 0 0 10px rgba(63,185,80,0.5); }
+        .card .num { font-size: 20px; font-weight: bold; }
+        .card .nm { font-size: 11px; color: #8b949e; }
+        .card .tag { font-size: 10px; margin-top: 3px; }
+        .tag-good { color: #3fb950; }
+        .tag-bad { color: #f85149; }
+        .log-box {
+            background: #162447; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px; margin-bottom: 15px; max-height: 120px; overflow-y: auto; font-size: 12px;
+        }
+        .log-box p { margin: 2px 0; color: #8b949e; }
+        .speak-history {
+            background: #162447; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px; margin-bottom: 15px; max-height: 150px; overflow-y: auto; font-size: 12px;
+        }
+        .speak-history h4 { color: #f0c040; margin-bottom: 8px; font-size: 13px; }
+        .speak-item { padding: 6px 0; border-bottom: 1px solid #30363d; color: #8b949e; }
+        .speak-item .speaker { color: #e6edf3; font-weight: bold; }
+        .action-box { margin-bottom: 15px; }
+        .btn {
+            display: block; width: 100%; padding: 12px; border: none;
+            border-radius: 8px; font-size: 15px; cursor: pointer; margin-bottom: 8px; color: #fff;
+        }
+        .btn-blue { background: #1f6feb; }
+        .btn-blue:hover { background: #388bfd; }
+        .btn-red { background: #da3633; }
+        .btn-green { background: #3fb950; }
+        .btn-gray { background: #30363d; }
+        .btn-orange { background: #f0883e; }
+        .btn-orange:hover { background: #f5a623; }
+        .btn-home { background: #f0c040; color: #0a1628; }
+        .speak-popup {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 100;
+        }
+        .speak-popup.show { display: flex; }
+        .speak-inner {
+            background: #162447; border: 1px solid #30363d; border-radius: 12px;
+            padding: 20px; width: 350px;
+        }
+        .speak-inner h4 { color: #f0c040; margin-bottom: 10px; }
+        .speak-inner textarea {
+            width: 100%; height: 80px; border-radius: 8px; border: 1px solid #30363d;
+            background: #0a1628; color: #e6edf3; padding: 10px; font-size: 14px; resize: none;
+        }
+        .speak-inner .btn { margin-top: 10px; }
+        .spectator-bar {
+            background: #162447; border: 1px solid #f0883e; border-radius: 8px;
+            padding: 10px; margin-bottom: 15px; text-align: center; font-size: 13px; color: #f0883e;
+        }
+        .tab-row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .tab-btn {
+            flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d;
+            background: #162447; color: #8b949e; font-size: 12px; cursor: pointer; text-align: center;
+        }
+        .tab-btn.active { border-color: #1f6feb; color: #1f6feb; }
+        
+        .wolf-panel {
+            background: #1a1a2e; border: 2px solid #f85149; border-radius: 10px; 
+            margin-bottom: 15px; overflow: hidden;
+        }
+        .wolf-header {
+            background: #f85149; padding: 10px 12px; color: #fff; font-weight: bold; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .wolf-vote-status {
+            background: #0f0f1a; padding: 8px 10px; border-bottom: 1px solid #30363d;
+        }
+        .wolf-vote-status .title {
+            color: #f0c040; font-size: 12px; margin-bottom: 6px;
+        }
+        .vote-list {
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .vote-item {
+            background: #162447; padding: 4px 10px; border-radius: 16px; font-size: 12px;
+        }
+        .vote-item .voter { color: #f85149; }
+        .vote-item .arrow { color: #8b949e; margin: 0 4px; }
+        .vote-item .target { color: #3fb950; }
+        .wolf-messages {
+            height: 150px; overflow-y: auto; padding: 10px; font-size: 13px; 
+            background: #0f0f1a;
+        }
+        .wolf-message {
+            margin-bottom: 10px; padding: 6px 10px; background: #162447; 
+            border-radius: 8px; border-left: 3px solid #f85149;
+        }
+        .wolf-message .sender { color: #f85149; font-weight: bold; }
+        .wolf-message .time { color: #8b949e; font-size: 10px; margin-left: 8px; }
+        .wolf-message .content { color: #e6edf3; margin-top: 4px; }
+        .wolf-input-area {
+            padding: 10px; border-top: 1px solid #30363d; display: flex; gap: 8px;
+            background: #162447;
+        }
+        .wolf-input-area input {
+            flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d;
+            background: #0a1628; color: #e6edf3;
+        }
+        .wolf-input-area button {
+            padding: 8px 16px; margin: 0; width: auto; background: #f85149;
+        }
+        .wolf-footer {
+            padding: 8px 12px; border-top: 1px solid #30363d; font-size: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #162447;
+        }
+        .wolf-status {
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+        }
+        .wolf-status span {
+            background: #30363d; padding: 4px 10px; border-radius: 16px; font-size: 12px;
+        }
+        .wolf-status span.finished { background: #3fb950; }
+        .vote-tip {
+            background: #3d1a1a; border: 1px solid #f85149; border-radius: 8px; 
+            padding: 10px; margin-bottom: 15px; text-align: center; color: #f85149; font-size: 14px;
+        }
+        .tie-notice {
+            background: #f85149; border: 1px solid #ff0000; border-radius: 8px;
+            padding: 10px; margin-bottom: 15px; text-align: center; color: #fff;
+            font-weight: bold; font-size: 14px; animation: blink 1s ease-in-out infinite;
+        }
+        .guard-info {
+            background: #162447; border: 1px solid #58a6ff; border-radius: 8px;
+            padding: 8px 12px; margin-bottom: 10px; font-size: 12px; color: #58a6ff;
+            text-align: center;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .hunter-popup {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); justify-content: center; align-items: center; z-index: 200;
+        }
+        .hunter-popup.show { display: flex; }
+        .hunter-inner {
+            background: #162447; border: 2px solid #f0883e; border-radius: 16px;
+            padding: 25px; width: 400px; text-align: center;
+        }
+        .hunter-inner h3 { color: #f0883e; font-size: 24px; margin-bottom: 15px; }
+        .hunter-inner p { color: #8b949e; margin-bottom: 20px; font-size: 14px; }
+        .hunter-targets {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+            margin-bottom: 20px; max-height: 300px; overflow-y: auto;
+        }
+        .hunter-target {
+            background: #0a1628; border: 1px solid #30363d; border-radius: 10px;
+            padding: 12px 16px; cursor: pointer; text-align: center; min-width: 80px;
+            transition: all 0.2s;
+        }
+        .hunter-target:hover { border-color: #f0883e; background: #1a2d50; }
+        .hunter-target .num { font-size: 20px; font-weight: bold; color: #e6edf3; }
+        .hunter-target .name { font-size: 12px; color: #8b949e; }
+        
+        .lastwords-popup {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); justify-content: center; align-items: center; z-index: 200;
+        }
+        .lastwords-popup.show { display: flex; }
+        .lastwords-inner {
+            background: #162447; border: 2px solid #3fb950; border-radius: 16px;
+            padding: 25px; width: 400px; text-align: center;
+        }
+        .lastwords-inner h3 { color: #3fb950; font-size: 24px; margin-bottom: 15px; }
+        .lastwords-inner p { color: #8b949e; margin-bottom: 15px; font-size: 14px; }
+        .lastwords-inner textarea {
+            width: 100%; height: 120px; border-radius: 8px; border: 1px solid #30363d;
+            background: #0a1628; color: #e6edf3; padding: 12px; font-size: 14px;
+            resize: none; margin-bottom: 15px;
+        }
+        .lastwords-inner .btn { margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="top">
+    <h3 id="phaseText">加载中...</h3>
+    <button class="exit-btn" onclick="exitGame()">🚪 退出游戏</button>
+</div>
+
+<div class="my-info" id="myInfo"></div>
+
+<div id="tieNotice" class="tie-notice" style="display:none;">
+    ⚠️ 狼人投票平票！请重新讨论并投票选择目标 ⚠️
+</div>
+
+<div class="guard-info" id="guardInfo" style="display:none;">
+    🛡️ 守卫提示：可以守护自己，不能连续两晚守护同一人
+</div>
+
+<div class="wolf-panel" id="wolfPanel" style="display:none;">
+    <div class="wolf-header">
+        <span>🐺 狼人讨论室</span>
+        <span id="wolfPhaseStatus" style="font-size:12px;">讨论中...</span>
+    </div>
+    <div class="wolf-vote-status" id="wolfVoteStatus">
+        <div class="title">📊 当前投票情况：</div>
+        <div class="vote-list" id="voteStatusList">
+            <div style="color:#8b949e;">暂无投票</div>
+        </div>
+    </div>
+    <div class="wolf-messages" id="wolfMessages">
+        <div style="color:#8b949e; text-align:center;">加载中...</div>
+    </div>
+    <div class="wolf-input-area">
+        <input type="text" id="wolfMessageInput" placeholder="输入讨论内容...">
+        <button onclick="sendWolfMessage()" class="btn" style="background:#f85149;">发送</button>
+    </div>
+    <div class="wolf-footer">
+        <div class="wolf-status" id="wolfStatus">
+            <span>等待讨论完成...</span>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button id="finishDiscussBtn" onclick="finishWolfDiscuss()" class="btn" style="background:#3fb950; padding:6px 12px; margin:0; width:auto; font-size:12px;">✅ 完成讨论</button>
+        </div>
+    </div>
+</div>
+
+<div class="vote-tip" id="voteTip" style="display:none;">
+    ⚠️ 请点击上方存活玩家选择目标
+</div>
+
+<div class="wolf-target-alert" id="wolfTargetAlert" style="display:none;"></div>
+<div class="end-banner" id="endBanner" style="display:none;"></div>
+<div class="all-roles" id="allRoles" style="display:none;"></div>
+<div class="spectator-bar" id="spectatorBar" style="display:none;">👁 观战模式 - 你已出局</div>
+
+<div class="alive-box" id="aliveBox">
+    <h4>存活玩家（点击可操作）</h4>
+    <div class="alive-row" id="aliveRow"></div>
+</div>
+
+<div class="tab-row" id="tabRow">
+    <div class="tab-btn active" onclick="showTab('log')">📋 游戏日志</div>
+    <div class="tab-btn" onclick="showTab('speak')">💬 本轮发言</div>
+    <div class="tab-btn" onclick="showTab('allSpeak')">📜 全部发言</div>
+</div>
+
+<div class="log-box" id="logBox"></div>
+<div class="speak-history" id="speakBox" style="display:none;"></div>
+<div class="speak-history" id="allSpeakBox" style="display:none;"></div>
+
+<div class="action-box" id="actionBox"></div>
+
+<div class="speak-popup" id="speakPopup">
+    <div class="speak-inner">
+        <h4>🎤 轮到你了！请发言</h4>
+        <textarea id="speakText" placeholder="输入发言内容..."></textarea>
+        <button class="btn btn-blue" onclick="submitSpeak()">提交发言</button>
+    </div>
+</div>
+
+<div id="hunterPopup" class="hunter-popup">
+    <div class="hunter-inner">
+        <h3>🔫 猎人反击</h3>
+        <p>你被放逐了！可以选择一名玩家发起反击：</p>
+        <div id="hunterTargets" class="hunter-targets"></div>
+        <button class="btn btn-gray" onclick="closeHunterPopup()">放弃反击</button>
+    </div>
+</div>
+
+<div id="lastwordsPopup" class="lastwords-popup">
+    <div class="lastwords-inner">
+        <h3>💬 遗言</h3>
+        <p>你已出局，留下最后的感言吧：</p>
+        <textarea id="lastwordsText" placeholder="输入遗言内容..."></textarea>
+        <button class="btn btn-green" onclick="submitLastWords()">发表遗言</button>
+        <button class="btn btn-gray" onclick="skipLastWords()">跳过</button>
+    </div>
+</div>
+
+<script>
+var code = '{{ code }}';
+var pid = {{ pid }};
+var myRole = '';
+var myAlive = true;
+var currentPhase = '';
+var mySubmitted = false;
+var currentTab = 'log';
+var gameEnded = false;
+var myWolfVote = null;
+var selectedTarget = null;
+var highlightTimer = null;
+var allPlayersInfo = [];
+
+function showTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    event.target.classList.add('active');
+    document.getElementById('logBox').style.display = (tab === 'log') ? 'block' : 'none';
+    document.getElementById('speakBox').style.display = (tab === 'speak') ? 'block' : 'none';
+    document.getElementById('allSpeakBox').style.display = (tab === 'allSpeak') ? 'block' : 'none';
+}
+
+function doAction(act, target, extra) {
+    var form = new FormData();
+    form.append('code', code);
+    form.append('pid', pid);
+    form.append('act', act);
+    form.append('target', target || 0);
+    if (extra) {
+        if (extra.text) form.append('text', extra.text);
+    }
+    fetch('/action', { method: 'POST', body: form })
+        .then(function(r) { return r.json(); })
+        .then(function(d) { if (!d.ok) alert('操作失败'); });
+}
+
+function submitSpeak() {
+    var text = document.getElementById('speakText').value;
+    if (!text.trim()) return;
+    doAction('speak', 0, { text: text });
+    document.getElementById('speakPopup').classList.remove('show');
+    document.getElementById('speakText').value = '';
+}
+
+function sendWolfMessage() {
+    var input = document.getElementById('wolfMessageInput');
+    var message = input.value.trim();
+    if (!message) return;
+    
+    fetch('/send_wolf_message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid, message: message })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) {
+            input.value = '';
+        } else {
+            alert(d.error);
+        }
+    });
+}
+
+function finishWolfDiscuss() {
+    if (!myWolfVote) {
+        alert('请先选择目标再完成讨论');
+        return;
+    }
+    
+    fetch('/finish_wolf_discuss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (!d.success) {
+            alert(d.error);
+        }
+    });
+}
+
+function wolfVote(targetId) {
+    fetch('/wolf_vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid, target: targetId })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) {
+            myWolfVote = targetId;
+            selectedTarget = targetId;
+            updateSelectedHighlight();
+        } else {
+            alert(d.error);
+        }
+    });
+}
+
+function guardVote(targetId) {
+    fetch('/guard_vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid, target: targetId })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) {
+            alert('守护成功！');
+        } else {
+            alert(d.error);
+        }
+    });
+}
+
+function updateSelectedHighlight() {
+    document.querySelectorAll('.card').forEach(function(card) {
+        card.classList.remove('selected');
+    });
+    
+    if (selectedTarget) {
+        var cards = document.querySelectorAll('.card');
+        for (var i = 0; i < cards.length; i++) {
+            var num = parseInt(cards[i].querySelector('.num').textContent);
+            if (num === selectedTarget) {
+                cards[i].classList.add('selected');
+                break;
+            }
+        }
+    }
+    
+    if (highlightTimer) {
+        clearTimeout(highlightTimer);
+    }
+    if (selectedTarget) {
+        highlightTimer = setTimeout(function() {
+            document.querySelectorAll('.card').forEach(function(card) {
+                card.classList.remove('selected');
+            });
+        }, 5000);
+    }
+}
+
+function updateVoteStatusDisplay(wolfVotes) {
+    var voteStatusDiv = document.getElementById('voteStatusList');
+    if (!voteStatusDiv) return;
+    
+    if (wolfVotes && Object.keys(wolfVotes).length > 0) {
+        var voteHtml = '';
+        var hasVote = false;
+        for (var voterId in wolfVotes) {
+            var targetId = wolfVotes[voterId];
+            var voterName = '';
+            var targetName = '';
+            for (var i = 0; i < allPlayersInfo.length; i++) {
+                if (allPlayersInfo[i].id == voterId) voterName = allPlayersInfo[i].name;
+                if (allPlayersInfo[i].id == targetId) targetName = allPlayersInfo[i].name;
+            }
+            var isMe = (voterId == pid);
+            voteHtml += '<div class="vote-item">';
+            voteHtml += '<span class="voter">' + (isMe ? '我' : voterName) + '(' + voterId + '号)</span>';
+            voteHtml += '<span class="arrow">➜</span>';
+            voteHtml += '<span class="target">' + targetName + '(' + targetId + '号)</span>';
+            voteHtml += '</div>';
+            hasVote = true;
+        }
+        if (hasVote) {
+            voteStatusDiv.innerHTML = voteHtml;
+        } else {
+            voteStatusDiv.innerHTML = '<div style="color:#8b949e;">暂无投票</div>';
+        }
+    } else {
+        voteStatusDiv.innerHTML = '<div style="color:#8b949e;">暂无投票</div>';
+    }
+}
+
+function fetchWolfMessages() {
+    if (!myAlive || myRole !== 'werewolf') return;
+    
+    fetch('/get_wolf_messages/' + code + '/' + pid)
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.is_wolf && currentPhase === 'wolf_discuss') {
+                var panel = document.getElementById('wolfPanel');
+                panel.style.display = 'block';
+                
+                var tieNotice = document.getElementById('tieNotice');
+                if (d.wolf_tie_notice) {
+                    tieNotice.style.display = 'block';
+                } else {
+                    tieNotice.style.display = 'none';
+                }
+                
+                updateVoteStatusDisplay(d.wolf_votes);
+                
+                var messagesDiv = document.getElementById('wolfMessages');
+                if (d.messages && d.messages.length > 0) {
+                    var html = '';
+                    d.messages.forEach(function(msg) {
+                        var isMe = (msg.sender_id == pid);
+                        html += '<div class="wolf-message">';
+                        html += '<span class="sender">' + (isMe ? '我' : msg.sender_name) + '</span>';
+                        html += '<span class="time">' + msg.time + '</span>';
+                        html += '<div class="content">' + escapeHtml(msg.message) + '</div>';
+                        html += '</div>';
+                    });
+                    messagesDiv.innerHTML = html;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                } else {
+                    messagesDiv.innerHTML = '<div style="color:#8b949e; text-align:center;">暂无消息，开始讨论吧！</div>';
+                }
+                
+                myWolfVote = d.my_vote;
+                selectedTarget = myWolfVote;
+                updateSelectedHighlight();
+                
+                var finishedCount = d.all_finished_count;
+                var totalWolves = d.total_wolves;
+                var myFinished = d.my_finished;
+                
+                var statusHtml = '';
+                if (myFinished) {
+                    statusHtml += '<span class="finished">✅ 你已完成讨论</span>';
+                } else {
+                    statusHtml += '<span>⏳ 等待你完成讨论</span>';
+                }
+                statusHtml += '<span>📊 ' + finishedCount + '/' + totalWolves + ' 人已完成</span>';
+                document.getElementById('wolfStatus').innerHTML = statusHtml;
+                
+                var finishBtn = document.getElementById('finishDiscussBtn');
+                if (myFinished) {
+                    finishBtn.textContent = '✅ 已讨论完成';
+                    finishBtn.style.background = '#30363d';
+                    finishBtn.disabled = true;
+                } else if (myWolfVote) {
+                    finishBtn.textContent = '✅ 完成讨论';
+                    finishBtn.style.background = '#3fb950';
+                    finishBtn.disabled = false;
+                } else {
+                    finishBtn.textContent = '⚠️ 请先选择目标';
+                    finishBtn.style.background = '#da3633';
+                    finishBtn.disabled = true;
+                }
+                
+                var voteTip = document.getElementById('voteTip');
+                if (!myWolfVote && !myFinished) {
+                    voteTip.style.display = 'block';
+                } else {
+                    voteTip.style.display = 'none';
+                }
+            } else {
+                var panel = document.getElementById('wolfPanel');
+                if (panel) panel.style.display = 'none';
+                document.getElementById('voteTip').style.display = 'none';
+                document.getElementById('tieNotice').style.display = 'none';
+            }
+        });
+}
+
+function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function openHunterPopup() {
+    var popup = document.getElementById('hunterPopup');
+    var targetsDiv = document.getElementById('hunterTargets');
+    
+    var alivePlayers = allPlayersInfo.filter(function(p) { return p.alive && p.id != pid; });
+    if (alivePlayers.length === 0) {
+        alert('没有可以反击的目标！');
+        doAction('hunter_shot', 0);
+        return;
+    }
+    
+    var html = '';
+    alivePlayers.forEach(function(p) {
+        html += '<div class="hunter-target" onclick="hunterShoot(' + p.id + ')">';
+        html += '<div class="num">' + p.id + '号</div>';
+        html += '<div class="name">' + p.name + '</div>';
+        html += '</div>';
+    });
+    targetsDiv.innerHTML = html;
+    popup.classList.add('show');
+}
+
+function hunterShoot(targetId) {
+    doAction('hunter_shot', targetId);
+    closeHunterPopup();
+}
+
+function closeHunterPopup() {
+    document.getElementById('hunterPopup').classList.remove('show');
+}
+
+function openLastwordsPopup() {
+    document.getElementById('lastwordsPopup').classList.add('show');
+    document.getElementById('lastwordsText').focus();
+}
+
+function submitLastWords() {
+    var words = document.getElementById('lastwordsText').value;
+    if (!words.trim()) {
+        skipLastWords();
+        return;
+    }
+    
+    fetch('/send_last_words', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid, words: words })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.success) {
+            alert('遗言已发表');
+        } else {
+            alert(d.error);
+        }
+        closeLastwordsPopup();
+    });
+}
+
+function skipLastWords() {
+    fetch('/skip_last_words', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, pid: pid })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        closeLastwordsPopup();
+    });
+}
+
+function closeLastwordsPopup() {
+    document.getElementById('lastwordsPopup').classList.remove('show');
+    document.getElementById('lastwordsText').value = '';
+}
+
+function exitGame() {
+    if (confirm('确定要退出游戏吗？你的位置将被AI接管。')) {
+        fetch('/leave_game', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code, pid: pid })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.success) {
+                alert('你已退出游戏，将由AI接管');
+                window.location.href = '/';
+            } else {
+                alert('退出失败: ' + d.error);
+                window.location.href = '/';
+            }
+        })
+        .catch(function(e) {
+            alert('退出失败，返回首页');
+            window.location.href = '/';
+        });
+    }
+}
+
+function refresh() {
+    fetch('/game_state/' + code + '/' + pid)
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.redirect) {
+                alert('玩家数据失效，请重新加入游戏');
+                window.location.href = '/';
+                return;
+            }
+            if (d.error === 'no room') {
+                alert('房间已关闭，返回首页');
+                window.location.href = '/';
+                return;
+            }
+            if (!d.me) {
+                alert('玩家不存在，返回首页');
+                window.location.href = '/';
+                return;
+            }
+            
+            allPlayersInfo = d.all || [];
+            
+            myRole = d.me.role;
+            myAlive = d.me.alive;
+            mySubmitted = d.my_submitted;
+            currentPhase = d.phase;
+
+            if (d.is_end && !gameEnded) {
+                gameEnded = true;
+                showEndScreen(d);
+                return;
+            }
+            if (d.is_end) {
+                showEndScreen(d);
+                return;
+            }
+
+            var phaseMap = {
+                'wolf_discuss': '🌙 狼人讨论中（点击玩家选择目标）',
+                'guard_check': '🛡️ 守卫行动中（选择守护目标，可以守护自己，不能连续两晚守同一人）',
+                'seer_check': '🔮 预言家查验中',
+                'witch_discuss': '🧪 女巫用药阶段',
+                'night_result': '☀ 天亮公布结果',
+                'speak': '💬 发言阶段',
+                'voting': '🗳 投票阶段',
+                'hunter_shot': '🔫 猎人反击阶段'
+            };
+            document.getElementById('phaseText').textContent = '第' + d.round + '轮 · ' + (phaseMap[d.phase] || d.phase);
+
+            if (!myAlive) {
+                document.getElementById('spectatorBar').style.display = 'block';
+                document.getElementById('wolfPanel').style.display = 'none';
+                document.getElementById('guardInfo').style.display = 'none';
+            } else {
+                document.getElementById('spectatorBar').style.display = 'none';
+                if (d.has_guard && myRole === 'guard') {
+                    document.getElementById('guardInfo').style.display = 'block';
+                } else {
+                    document.getElementById('guardInfo').style.display = 'none';
+                }
+            }
+
+            var infoHtml = '你的身份: <span class="role-name">' + d.me.role_name + '</span>';
+            var extraHtml = '';
+            if (d.me.role === 'werewolf' && d.wolf_team.length > 0) {
+                var teammates = d.wolf_team.filter(function(id) { return id != pid; });
+                if (teammates.length > 0) {
+                    extraHtml += ' | 🐺 狼队友: ' + teammates.join('号, ') + '号';
+                } else {
+                    extraHtml += ' | 🐺 你是唯一的狼人';
+                }
+            }
+            if (d.me.antidote) extraHtml += ' | 💚解药可用';
+            if (d.me.poison) extraHtml += ' | 💊毒药可用';
+            if (mySubmitted) extraHtml += ' | ✅已行动';
+            if (myRole === 'guard' && d.guard_last_target) {
+                extraHtml += ' | 🛡️ 上一晚守护了 ' + d.guard_last_target + '号';
+            }
+            document.getElementById('myInfo').innerHTML = infoHtml + '<div class="extra">' + extraHtml + '</div>';
+
+            var alertBox = document.getElementById('wolfTargetAlert');
+            if (d.me.role === 'witch' && d.phase === 'witch_discuss' && d.wolf_target_info && myAlive && !mySubmitted) {
+                alertBox.style.display = 'block';
+                alertBox.textContent = '⚠ 狼人选择了 ' + d.wolf_target_info.id + '号 ' + d.wolf_target_info.name + '！请决定是否使用解药';
+            } else if (d.me.role === 'werewolf' && d.phase === 'witch_discuss' && d.wolf_target_info && myAlive) {
+                alertBox.style.display = 'block';
+                alertBox.textContent = '🐺 狼人选择了 ' + d.wolf_target_info.id + '号 ' + d.wolf_target_info.name + '，等待女巫决定...';
+            } else {
+                alertBox.style.display = 'none';
+            }
+
+            if (d.phase === 'hunter_shot' && d.has_hunter && myRole === 'hunter' && !myAlive && d.hunter_waiting && !d.hunter_shot) {
+                openHunterPopup();
+            }
+            
+            if (d.show_last_words && !d.me.has_spoken_last_words) {
+                openLastwordsPopup();
+            }
+
+            var aHtml = '';
+            d.alive.forEach(function(p) {
+                var cls = 'card';
+                var extra = '';
+                
+                if (myRole === 'seer' && d.seer && d.seer[p.id]) {
+                    extra = '<div class="tag ' + (d.seer[p.id] === '狼人' ? 'tag-bad' : 'tag-good') + '">' + d.seer[p.id] + '</div>';
+                }
+                
+                if (myAlive && d.phase === 'wolf_discuss' && myRole === 'werewolf' && !d.my_submitted) {
+                    cls += ' clickable';
+                }
+                if (myAlive && d.phase === 'guard_check' && d.has_guard && myRole === 'guard' && !d.my_submitted) {
+                    cls += ' clickable';
+                }
+                if (myAlive && d.phase === 'seer_check' && d.has_seer && myRole === 'seer' && !d.my_submitted) {
+                    cls += ' clickable';
+                }
+                if (myAlive && d.phase === 'witch_discuss' && d.has_witch && myRole === 'witch' && d.me.poison && !d.my_submitted) {
+                    cls += ' clickable';
+                }
+                if (myAlive && d.phase === 'voting' && !d.my_submitted) {
+                    cls += ' clickable';
+                }
+                
+                if (myRole === 'werewolf' && selectedTarget === p.id) {
+                    cls += ' selected';
+                }
+                
+                aHtml += '<div class="' + cls + '" onclick="clickPlayer(' + p.id + ')">' +
+                    '<div class="num">' + p.id + '</div>' +
+                    '<div class="nm">' + p.name + (p.ai ? '🤖' : '') + '</div>' + extra +
+                '</div>';
+            });
+            document.getElementById('aliveRow').innerHTML = aHtml;
+
+            var lHtml = '';
+            d.log.forEach(function(l) { lHtml += '<p>' + l + '</p>'; });
+            document.getElementById('logBox').innerHTML = lHtml;
+
+            var sHtml = '<h4>第' + d.round + '轮发言记录</h4>';
+            if (d.speak_log && Object.keys(d.speak_log).length > 0) {
+                var keys = Object.keys(d.speak_log);
+                keys.sort(function(a, b) { return parseInt(a) - parseInt(b); });
+                keys.forEach(function(sid) {
+                    var speaker = '';
+                    d.all.forEach(function(p) { if (p.id == sid) speaker = p.name; });
+                    sHtml += '<div class="speak-item"><span class="speaker">' + sid + '号 ' + speaker + ':</span> ' + d.speak_log[sid] + '</div>';
+                });
+            } else {
+                sHtml += '<p style="color:#8b949e;">暂无发言</p>';
+            }
+            document.getElementById('speakBox').innerHTML = sHtml;
+
+            var asHtml = '<h4>全部发言记录</h4>';
+            var hasSpeak = false;
+            var roundKeys = Object.keys(d.all_speak).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+            roundKeys.forEach(function(rkey) {
+                asHtml += '<p style="color:#f0c040;margin-top:8px;">第' + rkey + '轮</p>';
+                var sids = Object.keys(d.all_speak[rkey]).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+                sids.forEach(function(sid) {
+                    var speaker = '';
+                    d.all.forEach(function(p) { if (p.id == sid) speaker = p.name; });
+                    asHtml += '<div class="speak-item"><span class="speaker">' + sid + '号 ' + speaker + ':</span> ' + d.all_speak[rkey][sid] + '</div>';
+                    hasSpeak = true;
+                });
+            });
+            if (!hasSpeak) asHtml += '<p style="color:#8b949e;">暂无发言</p>';
+            document.getElementById('allSpeakBox').innerHTML = asHtml;
+
+            if (currentTab === 'speak') {
+                document.getElementById('logBox').style.display = 'none';
+                document.getElementById('speakBox').style.display = 'block';
+                document.getElementById('allSpeakBox').style.display = 'none';
+            } else if (currentTab === 'allSpeak') {
+                document.getElementById('logBox').style.display = 'none';
+                document.getElementById('speakBox').style.display = 'none';
+                document.getElementById('allSpeakBox').style.display = 'block';
+            } else {
+                document.getElementById('logBox').style.display = 'block';
+                document.getElementById('speakBox').style.display = 'none';
+                document.getElementById('allSpeakBox').style.display = 'none';
+            }
+
+            var actHtml = '';
+
+            if (!myAlive) {
+                actHtml = '<p style="font-size:12px;color:#8b949e;text-align:center;">你已出局，正在观战...</p>';
+            } else if (mySubmitted) {
+                actHtml = '<p style="font-size:12px;color:#3fb950;text-align:center;">✅ 已提交，等待其他玩家...</p>';
+            } else if (d.phase === 'wolf_discuss' && myRole === 'werewolf') {
+                actHtml = '<p style="font-size:12px;color:#f85149;text-align:center;">🐺 请在讨论室发言并投票选择目标</p>';
+            } else if (d.phase === 'guard_check' && d.has_guard && myRole === 'guard') {
+                actHtml = '<p style="font-size:12px;color:#58a6ff;text-align:center;">🛡️ 点击一名玩家进行守护（可以守护自己，不能连续两晚守同一人）</p>';
+            } else if (d.phase === 'seer_check' && d.has_seer && myRole === 'seer') {
+                actHtml = '<p style="font-size:12px;color:#a371f7;margin-bottom:5px;">🔮 点击玩家查验身份</p>';
+            } else if (d.phase === 'witch_discuss' && d.has_witch && myRole === 'witch') {
+                if (d.me.antidote && d.wolf_target_info) {
+                    actHtml += '<button class="btn btn-green" onclick="doAction(\'witch_anti\',0,{})">💚 使用解药救活 ' + d.wolf_target_info.id + '号</button>';
+                }
+                if (d.me.poison) {
+                    actHtml += '<p style="font-size:12px;color:#f0883e;margin-bottom:5px;">💊 点击玩家使用毒药</p>';
+                }
+                actHtml += '<button class="btn btn-gray" onclick="doAction(\'witch_skip\',0,{})">跳过不用药</button>';
+            } else if (d.phase === 'speak' && d.speak_now < d.speak_list.length && d.speak_list[d.speak_now] == pid) {
+                actHtml = '<button class="btn btn-blue" onclick="openSpeak()">🎤 轮到你发言了！点击发言</button>';
+            } else if (d.phase === 'speak' && d.speak_now < d.speak_list.length) {
+                var currentSpeaker = d.speak_list[d.speak_now];
+                var speakerName = '';
+                d.all.forEach(function(p) { if (p.id == currentSpeaker) speakerName = p.name; });
+                actHtml = '<p style="font-size:12px;color:#8b949e;text-align:center;">等待 ' + currentSpeaker + '号 ' + speakerName + ' 发言中...</p>';
+            } else if (d.phase === 'voting') {
+                actHtml = '<p style="font-size:12px;color:#8b949e;margin-bottom:5px;">🗳 点击玩家进行投票</p>';
+            }
+            document.getElementById('actionBox').innerHTML = actHtml;
+            
+            if (myRole === 'werewolf' && myAlive) {
+                fetchWolfMessages();
+            } else {
+                document.getElementById('wolfPanel').style.display = 'none';
+                document.getElementById('voteTip').style.display = 'none';
+                document.getElementById('tieNotice').style.display = 'none';
+            }
+        });
+}
+
+function showEndScreen(d) {
+    document.getElementById('phaseText').textContent = '游戏结束';
+    document.getElementById('myInfo').style.display = 'none';
+    document.getElementById('wolfTargetAlert').style.display = 'none';
+    document.getElementById('spectatorBar').style.display = 'none';
+    document.getElementById('aliveBox').style.display = 'none';
+    document.getElementById('tabRow').style.display = 'none';
+    document.getElementById('logBox').style.display = 'none';
+    document.getElementById('speakBox').style.display = 'none';
+    document.getElementById('allSpeakBox').style.display = 'none';
+    document.getElementById('wolfPanel').style.display = 'none';
+    document.getElementById('guardInfo').style.display = 'none';
+    document.getElementById('actionBox').innerHTML = '<button class="btn btn-home" onclick="location.href=\'/\'">🏠 返回首页</button>';
+
+    var banner = document.getElementById('endBanner');
+    banner.style.display = 'block';
+    if (d.winner === 'good') {
+        banner.textContent = '🎉 好人阵营获胜！';
+        banner.className = 'end-banner';
+    } else {
+        banner.textContent = '🐺 狼人阵营获胜！';
+        banner.className = 'end-banner wolf';
+    }
+
+    var rolesBox = document.getElementById('allRoles');
+    rolesBox.style.display = 'block';
+    var rolesHtml = '<h4>所有玩家身份</h4>';
+    d.all.forEach(function(p) {
+        var statusClass = p.alive ? 'alive' : 'dead';
+        var statusText = p.alive ? '存活' : '出局';
+        var roleColor = p.role === 'werewolf' ? '#f85149' : '#3fb950';
+        if (p.role === 'guard') roleColor = '#58a6ff';
+        rolesHtml += '<div class="role-row">' +
+            '<span>' + p.id + '号 ' + p.name + '</span>' +
+            '<span style="color:' + roleColor + '">' + p.role_name + '</span>' +
+            '<span class="' + statusClass + '">' + statusText + '</span>' +
+        '</div>';
+    });
+    rolesBox.innerHTML = rolesHtml;
+}
+
+function clickPlayer(targetId) {
+    if (!myAlive || mySubmitted) return;
+    
+    if (currentPhase === 'wolf_discuss' && myRole === 'werewolf') {
+        wolfVote(targetId);
+    }
+    if (currentPhase === 'guard_check' && myRole === 'guard') {
+        guardVote(targetId);
+    }
+    if (currentPhase === 'seer_check' && myRole === 'seer') {
+        doAction('seer_check', targetId);
+    }
+    if (currentPhase === 'witch_discuss' && myRole === 'witch') {
+        var hasPoison = false;
+        var infoDiv = document.getElementById('myInfo');
+        if (infoDiv.textContent.indexOf('毒药可用') > -1) hasPoison = true;
+        if (hasPoison && !mySubmitted) {
+            doAction('witch_poison', targetId);
+        }
+    }
+    if (currentPhase === 'voting') {
+        doAction('vote', targetId);
+    }
+}
+
+function openSpeak() {
+    document.getElementById('speakPopup').classList.add('show');
+    document.getElementById('speakText').focus();
+}
+
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

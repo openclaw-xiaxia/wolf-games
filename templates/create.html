@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0a1628;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e6edf3;
+        }
+        .box { width: 400px; padding: 30px; }
+        .title { font-size: 24px; color: #f0c040; text-align: center; margin-bottom: 25px; }
+        label { display: block; font-size: 14px; margin-bottom: 6px; color: #8b949e; }
+        input[type="text"] {
+            width: 100%; padding: 12px; border-radius: 8px;
+            border: 1px solid #30363d; background: #162447;
+            color: #e6edf3; font-size: 15px; margin-bottom: 20px;
+        }
+        .num-row { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 10px; 
+            margin-bottom: 20px; 
+        }
+        .num-btn {
+            padding: 10px 0; border-radius: 8px; border: 2px solid #30363d;
+            background: #162447; color: #8b949e; cursor: pointer; font-size: 14px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .num-btn.active { border-color: #1f6feb; color: #1f6feb; background: #1a2d50; }
+        .num-btn input { display: none; }
+        
+        /* AI模式选择样式 */
+        .mode-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            background: #162447;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #30363d;
+        }
+        .mode-option {
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 10px;
+            background: #0a1628;
+            border: 2px solid #30363d;
+            transition: all 0.2s;
+        }
+        .mode-option.active {
+            border-color: #1f6feb;
+            background: #1a2d50;
+        }
+        .mode-option .mode-icon {
+            font-size: 28px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .mode-option .mode-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .mode-option .mode-desc {
+            font-size: 11px;
+            color: #8b949e;
+        }
+        .mode-option.active .mode-title { color: #1f6feb; }
+        .mode-option input { display: none; }
+        
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: 10px;
+            font-size: 16px; font-weight: bold; cursor: pointer;
+            background: #1f6feb; color: #fff;
+        }
+        .btn:hover { background: #388bfd; }
+        .back { display: block; text-align: center; margin-top: 15px; color: #8b949e; text-decoration: none; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2 class="title">创建游戏</h2>
+    <form method="POST">
+        <label>你的昵称</label>
+        <input type="text" name="name" placeholder="输入昵称" required>
+        
+        <label>选择人数</label>
+        <div class="num-row">
+            <label class="num-btn"><input type="radio" name="total" value="6">6人</label>
+            <label class="num-btn"><input type="radio" name="total" value="7">7人</label>
+            <label class="num-btn"><input type="radio" name="total" value="8" checked>8人</label>
+            <label class="num-btn"><input type="radio" name="total" value="9">9人</label>
+            <label class="num-btn"><input type="radio" name="total" value="10">10人</label>
+            <label class="num-btn"><input type="radio" name="total" value="11">11人</label>
+            <label class="num-btn"><input type="radio" name="total" value="12">12人</label>
+        </div>
+        
+        <label>🤖 AI发言模式</label>
+        <div class="mode-row">
+            <label class="mode-option" id="simpleMode">
+                <input type="radio" name="ai_mode" value="simple" checked>
+                <span class="mode-icon">📝</span>
+                <span class="mode-title">简单模式</span>
+                <span class="mode-desc">AI只说"无"，不影响游戏</span>
+            </label>
+            <label class="mode-option" id="smartMode">
+                <input type="radio" name="ai_mode" value="smart">
+                <span class="mode-icon">🧠</span>
+                <span class="mode-title">智能模式</span>
+                <span class="mode-desc">AI根据局势智能发言，像真人一样</span>
+            </label>
+        </div>
+        
+        <button type="submit" class="btn">确认创建</button>
+    </form>
+    <a href="/" class="back">← 返回首页</a>
+</div>
+
+<script>
+// 人数选择
+document.querySelectorAll('.num-btn input').forEach(function(r) {
+    r.addEventListener('change', function() {
+        document.querySelectorAll('.num-btn').forEach(function(l) { l.classList.remove('active'); });
+        this.parentElement.classList.add('active');
+    });
+});
+document.querySelector('.num-btn input[value="8"]').checked = true;
+document.querySelector('.num-btn input[value="8"]').parentElement.classList.add('active');
+
+// AI模式选择
+var simpleDiv = document.getElementById('simpleMode');
+var smartDiv = document.getElementById('smartMode');
+var simpleInput = simpleDiv.querySelector('input');
+var smartInput = smartDiv.querySelector('input');
+
+function updateModeUI() {
+    if (simpleInput.checked) {
+        simpleDiv.classList.add('active');
+        smartDiv.classList.remove('active');
+    } else {
+        simpleDiv.classList.remove('active');
+        smartDiv.classList.add('active');
+    }
+}
+
+simpleDiv.addEventListener('click', function() {
+    simpleInput.checked = true;
+    updateModeUI();
+});
+
+smartDiv.addEventListener('click', function() {
+    smartInput.checked = true;
+    updateModeUI();
+});
+
+updateModeUI();
+</script>
+</body>
+</html>
